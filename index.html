@@ -38,14 +38,16 @@
     padding:26px 0 0;
     position:sticky; top:0; z-index:100;
     transition:padding 0.35s ease, transform 0.35s ease;
+    background:var(--bg);
   }
   header.scrolled{ padding:14px 0 0; }
   header.hide{ transform:translateY(-130%); }
   nav{
     display:flex; align-items:center; justify-content:space-between;
     max-width:1180px; margin:0 auto; padding:0 40px;
+    gap:14px;
   }
-  .logo{ display:flex; align-items:center; gap:9px; font-family:'Fraunces', serif; font-size:18px; font-weight:500;}
+  .logo{ display:flex; align-items:center; gap:9px; font-family:'Fraunces', serif; font-size:18px; font-weight:500; flex-shrink:0;}
   .logo img{height:26px; width:auto; border-radius:0; display:block;}
   .pill-menu{
     display:flex; align-items:center; gap:2px;
@@ -66,14 +68,66 @@
     display:flex; align-items:center; gap:6px;
     color:#3c382f;
     transition:background 0.2s ease, color 0.2s ease;
+    white-space:nowrap;
   }
   .pill-menu a.active{background:var(--ink); color:#fff;}
-  .nav-right{display:flex; align-items:center; gap:18px; font-size:13.5px;}
+  .nav-right{display:flex; align-items:center; gap:18px; font-size:13.5px; flex-shrink:0;}
   .btn-signup{
     background:var(--ink); color:#fff;
     padding:10px 20px; border-radius:30px;
+    white-space:nowrap;
   }
-  @media(max-width:900px){.pill-menu{display:none;}}
+  .hamburger{
+    display:none;
+    width:38px; height:38px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:#fff;
+    align-items:center; justify-content:center;
+    flex-shrink:0;
+    cursor:pointer;
+  }
+  .hamburger span{
+    position:relative; width:15px; height:1px; background:var(--ink);
+  }
+  .hamburger span::before, .hamburger span::after{
+    content:""; position:absolute; left:0; width:15px; height:1px; background:var(--ink);
+    transition:transform 0.25s ease;
+  }
+  .hamburger span::before{ top:-5px; }
+  .hamburger span::after{ top:5px; }
+  header.menu-open .hamburger span{ background:transparent; }
+  header.menu-open .hamburger span::before{ transform:translateY(5px) rotate(45deg); }
+  header.menu-open .hamburger span::after{ transform:translateY(-5px) rotate(-45deg); }
+
+  .mobile-menu{
+    display:none;
+    max-height:0;
+    overflow:hidden;
+    background:#fff;
+    border-top:1px solid var(--line);
+    transition:max-height 0.35s ease;
+  }
+  header.menu-open .mobile-menu{ max-height:340px; }
+  .mobile-menu-inner{ padding:18px 40px 26px; display:flex; flex-direction:column; gap:2px;}
+  .mobile-menu a{
+    font-size:15px; padding:12px 4px; color:#3c382f; border-bottom:1px solid var(--line);
+  }
+  .mobile-menu a.active{ color:var(--rust); }
+  .mobile-menu a:last-child{ border-bottom:none; }
+
+  @media(max-width:900px){
+    .pill-menu{display:none;}
+    .hamburger{display:flex;}
+    .mobile-menu{display:block;}
+  }
+  @media(max-width:560px){
+    nav{padding:0 20px;}
+    .logo img{height:20px;}
+    .nav-right{gap:10px;}
+    .nav-right > a:not(.btn-signup){display:none;}
+    .btn-signup{padding:9px 15px; font-size:12.5px;}
+  }
 
   /* HERO */
   .hero{ padding:70px 0 30px; text-align:center; position:relative;}
@@ -124,7 +178,15 @@
     0%,100%{ transform:translate(0,0) rotate(0deg); }
     50%{ transform:translate(-14px,-12px) rotate(-6deg); }
   }
-  @media(max-width:700px){.deco-icon{display:none;}}
+  @media(max-width:700px){
+    .deco-icon{ width:17px; height:17px; opacity:0.4; }
+    .deco-icon.c1{top:14px; left:4%;}
+    .deco-icon.c2{top:24px; right:4%;}
+    .deco-icon.c3{top:86px; left:2%;}
+    .deco-icon.c4{top:96px; right:2%;}
+    .deco-icon.c5{top:50px; left:16%;}
+    .deco-icon.c6{top:60px; right:16%;}
+  }
   @media(prefers-reduced-motion: reduce){ .deco-icon{animation:none;} }
 
   /* HERO IMAGE BANNER */
@@ -292,8 +354,18 @@
     <div class="nav-right">
       <a href="#contact">Sign In</a>
       <a href="#contact" class="btn-signup">Book a Visit</a>
+      <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu" aria-expanded="false"><span></span></button>
     </div>
   </nav>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="mobile-menu-inner">
+      <a href="#home" class="active" data-mobile-nav>Home</a>
+      <a href="#studio" data-mobile-nav>Studio</a>
+      <a href="#collection" data-mobile-nav>Collection</a>
+      <a href="#process" data-mobile-nav>Process</a>
+      <a href="#contact" data-mobile-nav>Contact</a>
+    </div>
+  </div>
 </header>
 
 <section class="hero" id="home">
@@ -475,6 +547,10 @@
   window.addEventListener('scroll', ()=>{
     const y = window.scrollY;
     header.classList.toggle('scrolled', y > 40);
+    if(header.classList.contains('menu-open')){
+      lastY = y;
+      return;
+    }
     if(y > lastY && y > 140){
       header.classList.add('hide');
     } else {
@@ -489,6 +565,26 @@
     link.addEventListener('click', ()=>{
       navLinks.forEach(l=>l.classList.remove('active'));
       link.classList.add('active');
+    });
+  });
+
+  // Mobile menu: hamburger toggle + active state, synced with pill-menu
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const mobileLinks = document.querySelectorAll('.mobile-menu a[data-mobile-nav]');
+  hamburgerBtn.addEventListener('click', ()=>{
+    const isOpen = header.classList.toggle('menu-open');
+    hamburgerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+  mobileLinks.forEach(link=>{
+    link.addEventListener('click', ()=>{
+      mobileLinks.forEach(l=>l.classList.remove('active'));
+      link.classList.add('active');
+      const href = link.getAttribute('href');
+      navLinks.forEach(l=>{
+        l.classList.toggle('active', l.getAttribute('href') === href);
+      });
+      header.classList.remove('menu-open');
+      hamburgerBtn.setAttribute('aria-expanded', 'false');
     });
   });
 </script>
